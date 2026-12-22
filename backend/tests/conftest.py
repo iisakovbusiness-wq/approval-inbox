@@ -91,7 +91,7 @@ async def database(alembic_config: Config) -> AsyncIterator[Database]:
 
 @pytest.fixture
 async def app(tenants: tuple[DemoTenant, DemoTenant]) -> AsyncIterator[FastAPI]:
-    app = create_app(Settings(database_url=APP_URL, secure_cookies=False))
+    app = create_app(Settings(database_url=APP_URL, secure_cookies=False, llm_api_key=None))
     async with app.router.lifespan_context(app):
         yield app
 
