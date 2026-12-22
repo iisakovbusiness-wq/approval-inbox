@@ -12,8 +12,9 @@ interface is German, the code is English.
 docker compose up --build
 ```
 
-The database starts with two invented tenants and a few requests. The access codes for
-`POST /api/session` are `fahrrad-demo` and `buch-demo`. To send a request of your own:
+Open http://localhost:8080 and sign in with any name and the access code `fahrrad-demo` or
+`buch-demo`. Each code belongs to a different tenant. To see both side by side, use a private window
+for the second one. To send a request of your own:
 
 ```sh
 curl http://localhost:8080/api/webhook/requests \
@@ -39,8 +40,9 @@ FastAPI, SQLAlchemy 2 (async), Alembic and PostgreSQL 18; React 19, TypeScript a
   fixed rules by default, and a language model over HTTP (Anthropic Messages API) if
   `INBOX_LLM_API_KEY` is set. The model has a deadline, and its answer is validated. If it fails,
   the rules step in, and the audit trail says why. It never decides anything.
-- **The interface** (`frontend/src`) works with the keyboard and on a phone. It keeps unsaved text
-  and warns when somebody else has changed the request in the meantime.
+- **The interface** (`frontend/src`) works with the keyboard and at phone width. It keeps unsaved
+  text, and when somebody else changes a request, it says so instead of swapping the text on the
+  screen.
 
 ## Tests
 
@@ -66,6 +68,8 @@ To work on the interface, keep `docker compose up` running and start `npm run de
   tenant before one is set. It also sets the tenant itself, so the policies catch a forgotten
   filter, not SQL injected into the app.
 - Lists show the newest 200 requests, without paging or search.
+- If an approval fails after you have opened the next request, no message appears there. The request
+  stays in the list of open ones.
 
 Built with Claude Code. The commits were put in order before publishing, so that each pull request
 can be read on its own. [MIT license](LICENSE).
