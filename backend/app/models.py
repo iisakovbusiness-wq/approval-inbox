@@ -28,6 +28,21 @@ class Status(StrEnum):
     REJECTED = "rejected"
 
 
+class Category(StrEnum):
+    APPOINTMENT = "appointment"
+    COMPLAINT = "complaint"
+    INVOICE = "invoice"
+    OFFER = "offer"
+    OTHER = "other"
+
+
+class Team(StrEnum):
+    ACCOUNTING = "accounting"
+    OFFICE = "office"
+    SALES = "sales"
+    SERVICE = "service"
+
+
 class Action(StrEnum):
     RECEIVED = "received"
     SUGGESTED = "suggested"
@@ -49,6 +64,8 @@ class Base(DeclarativeBase):
         datetime: DateTime(timezone=True),
         dict[str, Any]: JSONB,
         Status: _text_enum(Status),
+        Category: _text_enum(Category),
+        Team: _text_enum(Team),
         Action: _text_enum(Action),
     }
 
@@ -82,6 +99,9 @@ class Request(Base):
     received_at: Mapped[datetime] = mapped_column(server_default=func.now())
     status: Mapped[Status] = mapped_column(server_default=Status.OPEN)
     version: Mapped[int] = mapped_column(server_default=text("1"))
+    category: Mapped[Category | None]
+    team: Mapped[Team | None]
+    reply: Mapped[str | None]
 
     events: Mapped[list["AuditEvent"]] = relationship(order_by="AuditEvent.id", lazy="raise")
 

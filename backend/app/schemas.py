@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, StringConstraints
 
-from app.models import Action, Status
+from app.models import Action, Category, Status, Team
 
 _NOT_ALLOWED_IN_XML = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 
@@ -62,6 +62,14 @@ class Session(BaseModel):
     tenant_name: str
 
 
+class Draft(BaseModel):
+    """What a suggester prepares, a reviewer edits and an approval releases."""
+
+    category: Category
+    team: Team
+    reply: LongText
+
+
 class RequestSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -70,6 +78,7 @@ class RequestSummary(BaseModel):
     sender_name: str
     received_at: datetime
     status: Status
+    category: Category | None
 
 
 class Event(BaseModel):
@@ -85,5 +94,7 @@ class Event(BaseModel):
 class RequestDetail(RequestSummary):
     sender_email: str
     body: str
+    team: Team | None
+    reply: str | None
     version: int
     events: list[Event]
