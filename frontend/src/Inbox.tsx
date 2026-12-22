@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Dispatch, SetStateAction } from "react";
 import { type Session, type Status, signOut } from "./api";
 import { TrayIcon } from "./icons";
-import { STATUS_LABELS } from "./labels";
+import { STATUS_LABELS, describeError } from "./labels";
 import { Notice } from "./Notice";
 import { startOver } from "./queries";
 import { RequestList } from "./RequestList";
@@ -82,6 +82,11 @@ function Header({ session, onSignedOut }: { session: Session; onSignedOut: () =>
       >
         Abmelden
       </button>
+      {leave.isError && (
+        <p role="alert" className="order-last w-full">
+          Abmelden hat nicht geklappt. {describeError(leave.error)}
+        </p>
+      )}
     </header>
   );
 }

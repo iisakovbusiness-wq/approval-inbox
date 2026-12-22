@@ -128,6 +128,7 @@ export class FakeApi {
     }
 
     const [, , id = "", action] = path.split("/");
+    if (id.includes("%")) return [422, { detail: [] }]; // not an id at all
     const request = requests.get(id);
     if (!request) return [404, { detail: "request_not_found" }];
     if (!action) return [200, request];

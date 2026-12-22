@@ -84,3 +84,14 @@ test("tells the other tabs about a sign-out and a sign-in", async () => {
     expect(heard).toHaveBeenCalledTimes(2);
   });
 });
+
+test("says so when signing out fails", async () => {
+  const api = new FakeApi(CLARA);
+  const { user } = open();
+  const signOut = await screen.findByRole("button", { name: "Abmelden" });
+  api.isDown = true;
+  await user.click(signOut);
+  expect(
+    await screen.findByText("Abmelden hat nicht geklappt. Der Server ist nicht erreichbar."),
+  ).toBeVisible();
+});

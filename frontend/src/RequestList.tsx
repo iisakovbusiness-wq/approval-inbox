@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { KeyboardEvent } from "react";
-import type { Status } from "./api";
+import type { RequestSummary, Status } from "./api";
 import { CATEGORY_LABELS, formatDate } from "./labels";
 import { Notice } from "./Notice";
 import { listQuery } from "./queries";
@@ -28,11 +28,27 @@ export function RequestList({ status, selectedId }: Props) {
       </Notice>
     );
   }
-  if (list.data.length === 0) return <Notice>{EMPTY[status]}</Notice>;
 
   return (
+    <>
+      {list.isError && (
+        <p role="alert" className="border-b border-line px-5 py-3 text-alarm">
+          Die Liste konnte nicht aktualisiert werden.
+        </p>
+      )}
+      {list.data.length === 0 ? (
+        <Notice>{EMPTY[status]}</Notice>
+      ) : (
+        <Links requests={list.data} status={status} selectedId={selectedId} />
+      )}
+    </>
+  );
+}
+
+function Links({ requests, status, selectedId }: Props & { requests: RequestSummary[] }) {
+  return (
     <ul className="min-h-0 divide-y divide-line overflow-y-auto" onKeyDown={moveFocus}>
-      {list.data.map((request) => (
+      {requests.map((request) => (
         <li key={request.id}>
           <a
             href={routeTo(status, request.id)}

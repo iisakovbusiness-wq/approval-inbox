@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { ApiError, type RequestDetail, type Status } from "./api";
 import { Decision } from "./Decision";
 import { BackIcon } from "./icons";
-import { describeError, describeEvent, formatDate } from "./labels";
+import { describeEvent, formatDate } from "./labels";
 import { Notice } from "./Notice";
 import { requestQuery } from "./queries";
 import { type Edit, ReviewForm } from "./ReviewForm";
@@ -33,7 +33,7 @@ export function RequestView({ id, listStatus, edit, onEdit }: Props) {
       ) : request.isPending ? (
         <Notice>Vorgang wird geladen …</Notice>
       ) : request.error instanceof ApiError && request.error.status < 500 ? (
-        <Notice>{describeError(request.error)}</Notice>
+        <Notice>Diesen Vorgang gibt es nicht.</Notice>
       ) : (
         <Notice onRetry={() => void request.refetch()}>
           Der Vorgang konnte nicht geladen werden.

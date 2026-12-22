@@ -10,7 +10,7 @@ export function Notice({ children, onRetry }: Props) {
   return (
     <div
       role={onRetry ? "alert" : "status"}
-      className="grid justify-items-start gap-4 p-6 text-muted"
+      className="grid justify-items-start gap-4 px-5 py-6 text-muted"
     >
       <p>{children}</p>
       {onRetry && (

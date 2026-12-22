@@ -53,7 +53,11 @@ export function startOver(client: QueryClient): Promise<void> {
 
 export function createQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    // "always": a call without a network fails at once, instead of waiting for one in silence.
+    defaultOptions: {
+      queries: { retry: false, networkMode: "always" },
+      mutations: { networkMode: "always" },
+    },
     queryCache: new QueryCache({
       onError: (error) => {
         const sessionEnded = error instanceof ApiError && error.status === 401;
