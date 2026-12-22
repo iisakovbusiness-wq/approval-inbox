@@ -70,6 +70,16 @@ class Draft(BaseModel):
     reply: LongText
 
 
+class DraftUpdate(BaseModel):
+    version: int
+    draft: Draft
+
+
+class StatusChange(BaseModel):
+    status: Status
+    version: int
+
+
 class RequestSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
