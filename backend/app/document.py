@@ -1,6 +1,6 @@
 """The approved request as a Word file: inquiry, released reply and audit trail."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from io import BytesIO
 from zoneinfo import ZoneInfo
 
@@ -76,6 +76,7 @@ def _set_defaults(document: WordDocument, title: str) -> None:
     document.core_properties.title = title
     document.core_properties.author = "Freigabe-Eingang"
     document.core_properties.comments = ""
+    document.core_properties.created = document.core_properties.modified = datetime.now(UTC)
 
     page = document.sections[0]
     page.page_width, page.page_height = Cm(21), Cm(29.7)

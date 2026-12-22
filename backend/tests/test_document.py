@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from io import BytesIO
 
 from docx import Document
@@ -34,3 +35,8 @@ async def test_the_word_file_holds_the_released_text_and_the_trail(
         "Vorschlag erstellt: Vorschlagsdienst",
         "Freigegeben: Jana",
     ]
+
+    # The template that python-docx starts from was made in 2013.
+    for date in (document.core_properties.created, document.core_properties.modified):
+        assert date is not None
+        assert abs(datetime.now(UTC) - date) < timedelta(minutes=1)
