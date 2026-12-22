@@ -5,6 +5,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
+import asyncpg
 import httpx
 import pytest
 from fastapi import FastAPI
@@ -118,3 +119,16 @@ async def test_the_audit_trail_names_source_and_fallback(
     assert [event["action"] for event in request["events"]] == ["received", "suggested"]
     assert request["events"][1]["details"] == {"source": "rules", "fallback_reason": "timeout"}
     assert request["category"] == "invoice"
+
+
+@pytest.mark.parametrize("reply", [None, ""])
+async def test_the_database_refuses_an_approval_without_a_reply(
+    anonymous: AsyncClient,
+    admin: asyncpg.Connection,
+    tenants: tuple[DemoTenant, DemoTenant],
+    reply: str | None,
+) -> None:
+    await deliver(anonymous, tenants[0])
+    await admin.execute("UPDATE requests SET reply = $1", reply)
+    with pytest.raises(asyncpg.CheckViolationError):
+        await admin.execute("UPDATE requests SET status = 'approved'")

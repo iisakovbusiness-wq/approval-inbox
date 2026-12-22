@@ -22,8 +22,9 @@ def upgrade() -> None:
     op.create_check_constraint(
         "requests_approved_is_complete",
         "requests",
-        "status <> 'approved' OR num_nulls(category, team, reply) = 0",
+        "status <> 'approved' OR (num_nulls(category, team, reply) = 0 AND reply <> '')",
     )
+    op.execute("GRANT UPDATE (category, team, reply) ON requests TO inbox_app")
 
 
 def downgrade() -> None:
