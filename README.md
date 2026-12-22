@@ -74,5 +74,5 @@ To work on the interface, keep `docker compose up` running and start `npm run de
 - Nothing is ever deleted. Real use needs a retention period for names, addresses and inquiries.
 - Approving sends nothing. The Word file is where this app ends.
 
-Built with Claude Code. The commits were put in order before publishing, so that each pull request
-can be read on its own. [MIT license](LICENSE).
+Made by Ilia Isakov, [Fudaut](https://www.fudaut.com). Built with Claude Code. The commits were put
+in order before publishing, so that each pull request can be read on its own. [MIT license](LICENSE).
