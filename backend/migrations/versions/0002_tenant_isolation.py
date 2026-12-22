@@ -1,7 +1,8 @@
 """Keep tenants apart in the database itself.
 
 FORCE applies the policies to the table owner as well, so the migration role sees no tenant data
-either. The audit trail is append-only: the app role may insert and read, nothing else.
+either. The app role gets no more than it needs: the audit trail is insert and read only, and of a
+request it may only change what a review changes, never what the sender wrote.
 
 Revision ID: 0002
 Revises: 0001
@@ -39,7 +40,7 @@ def upgrade() -> None:
         )
 
     op.execute("GRANT SELECT ON tenants TO inbox_app")
-    op.execute("GRANT SELECT, INSERT, UPDATE ON requests TO inbox_app")
+    op.execute("GRANT SELECT, INSERT, UPDATE (status, version) ON requests TO inbox_app")
     op.execute("GRANT SELECT, INSERT ON audit_events TO inbox_app")
 
 

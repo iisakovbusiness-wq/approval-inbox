@@ -8,7 +8,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.db import Database
-from app.models import Request
+from app.models import AuditEvent, Request
 from tests.conftest import OWNER_URL, DemoTenant, deliver, sign_in
 
 COUNT = "SELECT count(*) FROM requests"
@@ -20,19 +20,23 @@ async def request_ids(anonymous: AsyncClient, tenants: tuple[DemoTenant, DemoTen
     return [await deliver(anonymous, tenant) for tenant in tenants]
 
 
+@pytest.mark.parametrize("table", [Request, AuditEvent])
 async def test_a_tenant_only_sees_its_own_rows(
-    database: Database, tenants: tuple[DemoTenant, DemoTenant], request_ids: list[str]
+    database: Database,
+    tenants: tuple[DemoTenant, DemoTenant],
+    request_ids: list[str],
+    table: type[Request] | type[AuditEvent],
 ) -> None:
-    for tenant, request_id in zip(tenants, request_ids, strict=True):
+    for tenant in tenants:
         async with database.tenant_transaction(tenant.id) as session:
-            visible = (await session.scalars(select(Request.id))).all()
-        assert [str(found) for found in visible] == [request_id]
+            owners = (await session.scalars(select(table.tenant_id).distinct())).all()
+        assert owners == [tenant.id]
 
 
-async def test_without_the_policy_the_same_query_returns_both_tenants(
+async def test_without_row_level_security_the_same_query_returns_both_tenants(
     admin: asyncpg.Connection, tenants: tuple[DemoTenant, DemoTenant], request_ids: list[str]
 ) -> None:
-    """Counter-check: it is the policy that hides the rows, not a grant or an empty table."""
+    """Negative control: row-level security hides the rows, not a grant or an empty table."""
     transaction = admin.transaction()
     await transaction.start()
     try:
@@ -98,9 +102,18 @@ async def test_an_event_cannot_point_to_a_request_of_another_tenant(
 
 
 @pytest.mark.parametrize(
-    "statement", ["DELETE FROM audit_events", "UPDATE audit_events SET actor = 'x'"]
+    "statement",
+    [
+        "UPDATE audit_events SET actor = 'x'",
+        "DELETE FROM audit_events",
+        "UPDATE requests SET body = 'x'",
+        "DELETE FROM requests",
+        "INSERT INTO tenants (name, access_code_hash, webhook_key_hash) VALUES ('x', 'x', 'x')",
+        "UPDATE tenants SET name = 'x'",
+        "DELETE FROM tenants",
+    ],
 )
-async def test_the_audit_trail_is_append_only(
+async def test_the_app_role_cannot_rewrite_the_trail_the_inquiry_or_the_tenants(
     database: Database, tenants: tuple[DemoTenant, DemoTenant], statement: str
 ) -> None:
     with pytest.raises(DBAPIError, match="permission denied"):
@@ -109,7 +122,7 @@ async def test_the_audit_trail_is_append_only(
 
 
 async def test_every_tenant_table_forces_row_level_security(admin: asyncpg.Connection) -> None:
-    """Fails as soon as somebody adds a table with a tenant_id and forgets the policy."""
+    """Fails as soon as somebody adds a table with a tenant_id and does not force it."""
     tables = await admin.fetch(
         "SELECT c.relname, c.relrowsecurity AND c.relforcerowsecurity AS forced FROM pg_class c"
         " JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id'"
