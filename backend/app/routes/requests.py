@@ -1,12 +1,14 @@
-"""The reviewer's side: list, read, edit and decide."""
+"""The reviewer's side: list, read, edit, decide, export."""
 
+import asyncio
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import inbox
 from app.dependencies import DatabaseDep, ReviewerDep
+from app.document import MEDIA_TYPE, build_document
 from app.models import Status
 from app.schemas import DraftUpdate, RequestDetail, RequestSummary, StatusChange
 
@@ -46,6 +48,21 @@ async def change_status(
     async with database.tenant_transaction(reviewer.tenant_id) as session:
         await inbox.change_status(session, request_id, change.version, change.status, reviewer.name)
         return await _detail(session, request_id)
+
+
+@router.get("/{request_id}/document", response_class=Response)
+async def download_document(
+    request_id: UUID, reviewer: ReviewerDep, database: DatabaseDep
+) -> Response:
+    async with database.tenant_transaction(reviewer.tenant_id) as session:
+        request = await _detail(session, request_id)
+    if request.status is not Status.APPROVED:
+        raise inbox.Conflict("not_approved")
+    return Response(
+        await asyncio.to_thread(build_document, request),
+        media_type=MEDIA_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="freigabe-{request_id}.docx"'},
+    )
 
 
 async def _detail(session: AsyncSession, request_id: UUID) -> RequestDetail:
