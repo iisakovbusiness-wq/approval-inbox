@@ -4,6 +4,7 @@ import { type Session, type Status, signOut } from "./api";
 import { TrayIcon } from "./icons";
 import { STATUS_LABELS } from "./labels";
 import { Notice } from "./Notice";
+import { startOver } from "./queries";
 import { RequestList } from "./RequestList";
 import { RequestView } from "./RequestView";
 import type { Edit } from "./ReviewForm";
@@ -49,7 +50,7 @@ function Header({ session }: { session: Session }) {
   const queryClient = useQueryClient();
   const leave = useMutation({
     mutationFn: signOut,
-    onSuccess: () => queryClient.resetQueries(),
+    onSuccess: () => startOver(queryClient),
   });
 
   return (

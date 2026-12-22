@@ -40,6 +40,14 @@ export function useShowChanged(): (request: RequestDetail) => void {
   };
 }
 
+const sessionChanges = new BroadcastChannel("approval-inbox-session");
+
+/** Drops everything that was loaded so far. All tabs share the cookie, so all of them do it. */
+export function startOver(client: QueryClient): Promise<void> {
+  sessionChanges.postMessage(null);
+  return client.resetQueries();
+}
+
 export function createQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -50,5 +58,6 @@ export function createQueryClient(): QueryClient {
       },
     }),
   });
+  sessionChanges.addEventListener("message", () => void client.resetQueries());
   return client;
 }

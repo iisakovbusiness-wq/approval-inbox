@@ -3,7 +3,7 @@ import { useState } from "react";
 import { signIn } from "./api";
 import { TrayIcon } from "./icons";
 import { describeError } from "./labels";
-import { sessionQuery } from "./queries";
+import { startOver } from "./queries";
 
 export function SignIn() {
   const [name, setName] = useState("");
@@ -11,9 +11,7 @@ export function SignIn() {
   const queryClient = useQueryClient();
   const attempt = useMutation({
     mutationFn: () => signIn(name, accessCode),
-    onSuccess: (session) => {
-      queryClient.setQueryData(sessionQuery.queryKey, session);
-    },
+    onSuccess: () => startOver(queryClient),
   });
 
   return (
