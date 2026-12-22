@@ -13,6 +13,7 @@ from app.config import Settings
 from app.db import Database
 from app.dependencies import DatabaseDep
 from app.routes import requests, session, webhook
+from app.suggestions import open_suggestions
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -21,9 +22,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         database = Database(settings.database_url)
-        app.state.settings = settings
-        app.state.database = database
-        yield
+        async with open_suggestions(settings) as suggestions:
+            app.state.settings = settings
+            app.state.database = database
+            app.state.suggestions = suggestions
+            yield
         await database.dispose()
 
     app = FastAPI(title="Approval inbox", lifespan=lifespan)
