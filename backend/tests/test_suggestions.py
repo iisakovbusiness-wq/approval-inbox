@@ -17,6 +17,7 @@ from app.suggestions import (
     Inquiry,
     ModelSuggester,
     RuleSuggester,
+    Suggester,
     Suggestion,
     SuggestionService,
 )
@@ -132,3 +133,31 @@ async def test_the_database_refuses_an_approval_without_a_reply(
     await admin.execute("UPDATE requests SET reply = $1", reply)
     with pytest.raises(asyncpg.CheckViolationError):
         await admin.execute("UPDATE requests SET status = 'approved'")
+
+
+class SuggesterThatIsTooLate:
+    """A reviewer finishes the draft while the model is still thinking."""
+
+    def __init__(self, reviewer: AsyncClient) -> None:
+        self.reviewer = reviewer
+
+    async def suggest(self, inquiry: Inquiry) -> Draft:
+        request = (await self.reviewer.get("/api/requests")).json()[0]
+        draft = DRAFT | {"reply": "Von Hand geschrieben."}
+        saved = await self.reviewer.put(
+            f"/api/requests/{request['id']}/draft", json={"version": 1, "draft": draft}
+        )
+        assert saved.status_code == 200
+        return Draft.model_validate(DRAFT)
+
+
+async def test_a_late_suggestion_does_not_overwrite_the_reviewer(
+    app: FastAPI, reviewer: AsyncClient, tenants: tuple[DemoTenant, DemoTenant]
+) -> None:
+    late: Suggester = SuggesterThatIsTooLate(reviewer)
+    app.state.suggestions = SuggestionService(late, timeout_seconds=5)
+    request_id = await deliver(reviewer, tenants[0])
+
+    request = (await reviewer.get(f"/api/requests/{request_id}")).json()
+    assert request["reply"] == "Von Hand geschrieben."
+    assert [event["action"] for event in request["events"]] == ["received", "edited"]
