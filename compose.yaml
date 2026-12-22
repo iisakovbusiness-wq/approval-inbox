@@ -21,7 +21,7 @@ services:
 
   migrate:
     build: { context: ./backend, target: app }
-    command: alembic upgrade head
+    command: sh -c "alembic upgrade head && python -m app.seed"
     environment:
       INBOX_DATABASE_URL: postgresql+asyncpg://inbox_owner:${INBOX_OWNER_PASSWORD:-local-owner}@db/inbox
     depends_on:
