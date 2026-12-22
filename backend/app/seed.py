@@ -1,10 +1,12 @@
 """Demo data: two invented tenants with a few requests. Run with `python -m app.seed`.
 
-Needs the owner role, because the app role cannot create tenants.
+Needs the owner role, because the app role cannot create tenants. It runs on every start, so it only
+adds what is missing and leaves the rest as it is.
 """
 
 import asyncio
 
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from app import inbox
@@ -96,10 +98,9 @@ REQUESTS = (
 
 async def seed(database: Database) -> None:
     suggestions = SuggestionService(model=None, timeout_seconds=1)
-    tenant_ids = {}
     async with database.transaction() as session:
         for name, access_code, webhook_key in TENANTS:
-            tenant_ids[name] = await session.scalar(
+            await session.execute(
                 insert(Tenant)
                 .values(
                     name=name,
@@ -107,13 +108,10 @@ async def seed(database: Database) -> None:
                     webhook_key_hash=hash_key(webhook_key),
                 )
                 .on_conflict_do_nothing()
-                .returning(Tenant.id)
             )
+        tenant_ids = {tenant.name: tenant.id for tenant in await session.scalars(select(Tenant))}
 
     for number, (tenant, sender, subject, body, status) in enumerate(REQUESTS, start=1001):
-        tenant_id = tenant_ids[tenant]
-        if tenant_id is None:
-            continue  # The tenant was seeded before.
         payload = RequestIn(
             external_id=f"DEMO-{number}",
             sender_name=sender,
@@ -122,8 +120,10 @@ async def seed(database: Database) -> None:
             body=body,
         )
         suggestion = await suggestions.suggest(Inquiry(sender, subject, body))
-        async with database.tenant_transaction(tenant_id) as session:
-            request_id, _ = await inbox.receive(session, payload)
+        async with database.tenant_transaction(tenant_ids[tenant]) as session:
+            request_id, is_new = await inbox.receive(session, payload)
+            if not is_new:
+                continue
             await inbox.add_suggestion(session, request_id, suggestion)
             if status is not Status.OPEN:
                 await inbox.change_status(session, request_id, 2, status, REVIEWER)
