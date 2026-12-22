@@ -21,6 +21,10 @@ FastAPI, SQLAlchemy 2 (async), Alembic and PostgreSQL 18; React 19, TypeScript a
   `backend/tests/test_isolation.py` checks this in the database and through the API, including the
   negative control: with row-level security switched off, the same query returns the rows of both
   tenants.
+- **Suggestions come from one interface with two implementations** (`backend/app/suggestions.py`):
+  fixed rules by default, and a language model over HTTP (Anthropic Messages API) if
+  `INBOX_LLM_API_KEY` is set. The model has a deadline, and its answer is validated. If it fails,
+  the rules step in, and the audit trail says why. It never decides anything.
 
 ## Tests
 
@@ -30,7 +34,7 @@ cd frontend && npm ci && npm test               # Vitest with Testing Library, n
 ```
 
 `ruff check .` and `mypy .` (strict) run in `backend`, `npm run lint` and `npm run build` in
-`frontend`.
+`frontend`. The model is always stubbed, so no test needs a key or a network.
 
 To work on the interface, keep `docker compose up` running and start `npm run dev` in `frontend`.
 
@@ -38,6 +42,10 @@ To work on the interface, keep `docker compose up` running and start `npm run de
 
 - Sign-in is a demo: one shared access code per tenant and a name the reviewer types in. Real use
   needs user accounts or an identity provider, and rate limits in front of the API.
+- Suggestions run in the API process after the webhook has answered. If the process stops in
+  between, the request stays open without a draft, and a person fills it in. There is no queue.
+- The language model is only tested against a stub. With a key, the name, subject and text of every
+  new request go to the provider.
 - The app role can read the `tenants` table (names and key hashes), because it has to find the
   tenant before one is set. It also sets the tenant itself, so the policies catch a forgotten
   filter, not SQL injected into the app.
