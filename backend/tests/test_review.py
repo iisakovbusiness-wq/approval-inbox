@@ -53,6 +53,22 @@ async def test_every_step_leaves_a_trace(reviewer: AsyncClient, request_id: str)
     assert edited["reply"]["to"] == "Die Rechnung ist korrigiert."
 
 
+async def test_lists_show_one_status_and_the_newest_first(
+    reviewer: AsyncClient, tenants: tuple[DemoTenant, DemoTenant]
+) -> None:
+    first, second, third = [
+        await deliver(reviewer, tenants[0], external_id=number) for number in ("A-1", "A-2", "A-3")
+    ]
+    await set_status(reviewer, second, 2, "rejected")
+
+    async def listed(status: str) -> list[str]:
+        answer = await reviewer.get("/api/requests", params={"status": status})
+        return [request["id"] for request in answer.json()]
+
+    assert await listed("open") == [third, first]
+    assert await listed("rejected") == [second]
+
+
 async def test_saving_without_a_change_leaves_no_trace(
     reviewer: AsyncClient, request_id: str
 ) -> None:
