@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0f1f17;
+  --color-forest: #1a3d2a;
+  --color-gold: #c9a962;
+  --color-paper: #faf9f6;
+  --color-muted: #55625b;
+  --color-line: #d9dad3;
+  --color-alarm: #8c2f2f;
+
+  /* The tool speaks in sans; what people wrote or will receive is set like a letter. */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-letter: Charter, "Bitstream Charter", "Sitka Text", Cambria, serif;
+}
+
+@layer base {
+  body {
+    @apply bg-paper text-ink;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-forest;
+  }
+}
+
+@layer components {
+  .button {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded px-4 font-semibold disabled:cursor-default disabled:opacity-50;
+  }
+
+  .field {
+    @apply min-h-11 w-full rounded border border-muted bg-white px-3 py-2;
+  }
+}

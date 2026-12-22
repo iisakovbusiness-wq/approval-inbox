@@ -1,0 +1,25 @@
+import type { ReactNode } from "react";
+
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      className="size-5 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function TrayIcon() {
+  return (
+    <Icon>
+      <path d="M2 11h5l1 2h4l1-2h5v6H2z" />
+      <path d="m6 5 3 3 5-6" className="stroke-gold" />
+    </Icon>
+  );
+}
