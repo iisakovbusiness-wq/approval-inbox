@@ -3,9 +3,17 @@ import { type RequestDetail, setStatus } from "./api";
 import { CheckIcon } from "./icons";
 import { CATEGORY_LABELS, TEAM_LABELS, describeError, formatDate } from "./labels";
 import { useShowChanged } from "./queries";
+import type { Fields } from "./ReviewForm";
+
+interface Props {
+  request: RequestDetail;
+  /** What the reviewer had typed, but not saved, when the decision fell. */
+  unsaved: Fields | undefined;
+  onDiscard: () => void;
+}
 
 /** A decided request is read-only. The release stands under the text like a signature. */
-export function Decision({ request }: { request: RequestDetail }) {
+export function Decision({ request, unsaved, onDiscard }: Props) {
   const showChanged = useShowChanged();
   const reopen = useMutation({
     mutationFn: () => setStatus(request.id, request.version, "open"),
@@ -16,12 +24,23 @@ export function Decision({ request }: { request: RequestDetail }) {
 
   return (
     <div className="grid justify-items-start gap-5">
-      {request.category && request.team && (
-        <p>
-          {CATEGORY_LABELS[request.category]}, zuständig: {TEAM_LABELS[request.team]}
-        </p>
+      {unsaved && (
+        <div
+          role="alert"
+          className="grid w-full justify-items-start gap-3 rounded border border-muted bg-white p-4"
+        >
+          <p className="text-alarm">Ihre Eingaben wurden nicht gespeichert:</p>
+          <Answer {...unsaved} />
+          <button
+            type="button"
+            className="button border border-forest text-forest"
+            onClick={onDiscard}
+          >
+            Verwerfen
+          </button>
+        </div>
       )}
-      <p className="font-letter text-lg leading-relaxed whitespace-pre-line">{request.reply}</p>
+      <Answer category={request.category} team={request.team} reply={request.reply} />
       <p
         className={`flex min-w-72 items-start gap-2 border-t-4 pt-3 ${isApproved ? "border-gold" : "border-alarm"}`}
       >
@@ -52,5 +71,18 @@ export function Decision({ request }: { request: RequestDetail }) {
         </p>
       )}
     </div>
+  );
+}
+
+function Answer({ category, team, reply }: Fields | Pick<RequestDetail, keyof Fields>) {
+  return (
+    <>
+      {category && team && (
+        <p>
+          {CATEGORY_LABELS[category]}, zuständig: {TEAM_LABELS[team]}
+        </p>
+      )}
+      <p className="font-letter text-lg leading-relaxed whitespace-pre-line">{reply}</p>
+    </>
   );
 }

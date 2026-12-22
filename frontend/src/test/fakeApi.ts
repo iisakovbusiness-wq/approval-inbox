@@ -76,6 +76,12 @@ export class FakeApi {
     if (request) this.requests.set(id, { ...request, reply, version: request.version + 1 });
   }
 
+  /** Somebody else approves or rejects. */
+  decideElsewhere(id: string, status: "approved" | "rejected") {
+    const request = this.requests.get(id);
+    if (request) this.requests.set(id, withStatus(request, status, "Kim Muster"));
+  }
+
   /** The next answer for this path is worked out at once, but only arrives after `release()`. */
   hold(path: string): () => void {
     let release!: () => void;
@@ -128,25 +134,28 @@ export class FakeApi {
 
     const change = body as { version: number; draft?: Draft; status?: Status };
     if (change.version !== request.version) return [409, { detail: "version_outdated" }];
-    const updated: RequestDetail = {
-      ...request,
-      ...change.draft,
-      status: change.status ?? request.status,
-      version: request.version + 1,
-      events: change.status
-        ? [
-            ...request.events,
-            {
-              id: request.events.length + 1,
-              action: change.status === "open" ? "reopened" : change.status,
-              actor: this.session.name,
-              details: {},
-              created_at: "2026-12-22T10:00:00Z",
-            },
-          ]
-        : request.events,
-    };
-    this.requests.set(id, updated);
+    const updated = change.status
+      ? withStatus(request, change.status, this.session.name)
+      : { ...request, ...change.draft, version: request.version + 1 };
+    requests.set(id, updated);
     return [200, updated];
   }
+}
+
+function withStatus(request: RequestDetail, status: Status, actor: string): RequestDetail {
+  return {
+    ...request,
+    status,
+    version: request.version + 1,
+    events: [
+      ...request.events,
+      {
+        id: request.events.length + 1,
+        action: status === "open" ? "reopened" : status,
+        actor,
+        details: {},
+        created_at: "2026-12-22T10:00:00Z",
+      },
+    ],
+  };
 }

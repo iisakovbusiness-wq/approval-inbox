@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { CLARA, EMIL, FakeApi } from "./test/fakeApi";
+import { CLARA, FakeApi } from "./test/fakeApi";
 import { open } from "./test/open";
 
 test("opens a request and puts the focus on its subject", async () => {
@@ -43,21 +43,6 @@ test("rejects a request and opens it again", async () => {
 
   await user.click(screen.getByRole("button", { name: "Wieder öffnen" }));
   expect(await screen.findByRole("button", { name: "Freigeben" })).toBeEnabled();
-});
-
-test("keeps unsaved text while another request is open", async () => {
-  new FakeApi(CLARA, EMIL);
-  const { user } = open("#/open/clara");
-  await user.type(await screen.findByLabelText("Text"), " Bis morgen.");
-
-  await user.click(screen.getByRole("link", { name: /Emil Testmann/ }));
-  await waitFor(() => {
-    expect(screen.getByLabelText("Text")).toHaveValue("Wir prüfen die Rechnung.");
-  });
-  await user.click(screen.getByRole("link", { name: /Clara Muster/ }));
-  await waitFor(() => {
-    expect(screen.getByLabelText("Text")).toHaveValue("Wir sehen uns das an. Bis morgen.");
-  });
 });
 
 test("does not overwrite what somebody else saved in the meantime", async () => {

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { type Session, type Status, signOut } from "./api";
 import { TrayIcon } from "./icons";
 import { STATUS_LABELS } from "./labels";
@@ -7,17 +7,26 @@ import { Notice } from "./Notice";
 import { startOver } from "./queries";
 import { RequestList } from "./RequestList";
 import { RequestView } from "./RequestView";
-import type { Edit } from "./ReviewForm";
+import type { Edits } from "./ReviewForm";
 import { routeTo, useRoute } from "./route";
 
-export function Inbox({ session }: { session: Session }) {
+interface Props {
+  session: Session;
+  edits: Edits;
+  setEdits: Dispatch<SetStateAction<Edits>>;
+}
+
+export function Inbox({ session, edits, setEdits }: Props) {
   const { status, requestId } = useRoute();
-  // Kept here, so that unsaved work survives a look at another request.
-  const [edits, setEdits] = useState<Partial<Record<string, Edit>>>({});
 
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
-      <Header session={session} />
+      <Header
+        session={session}
+        onSignedOut={() => {
+          setEdits({});
+        }}
+      />
       <div className="grid min-h-0 flex-1 lg:grid-cols-[24rem_1fr]">
         <section
           aria-label="Anfragen"
@@ -46,11 +55,14 @@ export function Inbox({ session }: { session: Session }) {
   );
 }
 
-function Header({ session }: { session: Session }) {
+function Header({ session, onSignedOut }: { session: Session; onSignedOut: () => void }) {
   const queryClient = useQueryClient();
   const leave = useMutation({
     mutationFn: signOut,
-    onSuccess: () => startOver(queryClient),
+    onSuccess: () => {
+      onSignedOut();
+      return startOver(queryClient);
+    },
   });
 
   return (

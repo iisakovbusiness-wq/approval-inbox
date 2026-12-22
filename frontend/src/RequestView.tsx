@@ -82,7 +82,13 @@ function Content({
         {request.status === "open" ? (
           <ReviewForm request={request} edit={edit} onEdit={onEdit} />
         ) : (
-          <Decision request={request} />
+          <Decision
+            request={request}
+            unsaved={edit?.fields}
+            onDiscard={() => {
+              onEdit(undefined);
+            }}
+          />
         )}
       </section>
 

@@ -5,7 +5,7 @@ import { TrayIcon } from "./icons";
 import { describeError } from "./labels";
 import { startOver } from "./queries";
 
-export function SignIn() {
+export function SignIn({ isUnsaved }: { isUnsaved: boolean }) {
   const [name, setName] = useState("");
   const [accessCode, setAccessCode] = useState("");
   const queryClient = useQueryClient();
@@ -27,6 +27,11 @@ export function SignIn() {
           <TrayIcon />
           Freigabe-Eingang
         </h1>
+        {isUnsaved && (
+          <p role="status">
+            Ihre Sitzung ist beendet. Was Sie getippt haben, ist nach der Anmeldung wieder da.
+          </p>
+        )}
         <label className="grid gap-1">
           Ihr Name
           <input

@@ -5,13 +5,16 @@ import { CheckIcon } from "./icons";
 import { CATEGORY_LABELS, TEAM_LABELS, describeError } from "./labels";
 import { requestQuery, useShowChanged } from "./queries";
 
-type Fields = { [Field in keyof Draft]: Draft[Field] | "" };
+export type Fields = { [Field in keyof Draft]: Draft[Field] | "" };
 
 /** Unsaved work and the version it started from. */
 export interface Edit {
   version: number;
   fields: Fields;
 }
+
+/** By request. */
+export type Edits = Partial<Record<string, Edit>>;
 
 interface Props {
   request: RequestDetail;
@@ -44,10 +47,7 @@ export function ReviewForm({ request, edit, onEdit }: Props) {
         await showChanged(saved);
         seen = saved.version;
       }
-      if (decision) {
-        await showChanged(await setStatus(request.id, seen, decision));
-        onEdit(undefined);
-      }
+      if (decision) await showChanged(await setStatus(request.id, seen, decision));
     },
     onError: () => queryClient.invalidateQueries({ queryKey: requestQuery(request.id).queryKey }),
   });
