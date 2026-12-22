@@ -1,8 +1,8 @@
 # Approval inbox
 
 Requests arrive through a webhook. A suggestion service prepares the category, the responsible team
-and a draft reply. A person edits the draft and approves or rejects it. Every step is recorded. The
-interface is German, the code is English.
+and a draft reply. A person edits the draft and approves or rejects it. Every step is recorded, and
+an approved request can be downloaded as a Word file. The interface is German, the code is English.
 
 ![An open request: the inquiry on the left, the draft reply on the right](docs/screenshot.png)
 
@@ -70,6 +70,7 @@ To work on the interface, keep `docker compose up` running and start `npm run de
 - Lists show the newest 200 requests, without paging or search.
 - If an approval fails after you have opened the next request, no message appears there. The request
   stays in the list of open ones.
+- Approving sends nothing. The Word file is where this app ends.
 
 Built with Claude Code. The commits were put in order before publishing, so that each pull request
 can be read on its own. [MIT license](LICENSE).
