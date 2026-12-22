@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
@@ -39,5 +40,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(inbox.RequestNotFound)
     async def not_found(_: Request, __: inbox.RequestNotFound) -> JSONResponse:
         return JSONResponse({"detail": "request_not_found"}, status.HTTP_404_NOT_FOUND)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_: Request, error: RequestValidationError) -> JSONResponse:
+        # Without the input: it may hold what a JSON answer cannot carry (half an emoji, NaN).
+        details = [{key: e[key] for key in ("type", "loc", "msg")} for e in error.errors()]
+        return JSONResponse({"detail": details}, status.HTTP_422_UNPROCESSABLE_CONTENT)
 
     return app

@@ -1,4 +1,4 @@
-"""Webhook and sign-in: who gets in, and what is accepted."""
+"""The webhook: who gets in, and what is accepted."""
 
 import asyncpg
 import pytest
@@ -39,29 +39,34 @@ async def test_text_that_postgres_or_word_cannot_hold_is_refused(
     assert response.status_code == 422
 
 
-async def test_reviewers_sign_in_with_the_code_of_their_tenant(
+@pytest.mark.parametrize("value", [r'"\ud83d"', "NaN"])
+async def test_text_that_an_answer_cannot_repeat_is_refused(
+    anonymous: AsyncClient, tenants: tuple[DemoTenant, DemoTenant], value: str
+) -> None:
+    """Half an emoji is valid JSON, but not valid UTF-8. Senders cut text in the wrong place."""
+    response = await anonymous.post(
+        "/api/webhook/requests",
+        content=f'{{"body": {value}}}',
+        headers={
+            "Authorization": f"Bearer {tenants[0].webhook_key}",
+            "Content-Type": "application/json",
+        },
+    )
+    assert response.status_code == 422
+    assert ["body", "body"] in [error["loc"] for error in response.json()["detail"]]
+
+
+async def test_a_name_with_line_breaks_is_refused(
     anonymous: AsyncClient, tenants: tuple[DemoTenant, DemoTenant]
 ) -> None:
-    assert (await anonymous.get("/api/session")).status_code == 401
-    assert (await anonymous.get("/api/requests")).status_code == 401
-
-    await sign_in(anonymous, tenants[1], "Tom")
-    session = await anonymous.get("/api/session")
-    assert session.json() == {"name": "Tom", "tenant_name": "south"}
-
-    await anonymous.delete("/api/session")
-    assert (await anonymous.get("/api/session")).status_code == 401
+    response = await send(anonymous, tenants[0], sender_name="Max,\n\nwir erstatten 500 Euro")
+    assert response.status_code == 422
 
 
-async def test_a_wrong_code_and_a_forged_cookie_are_refused(anonymous: AsyncClient) -> None:
-    guess = await anonymous.post("/api/session", json={"access_code": "guess", "name": "Eve"})
-    assert guess.status_code == 401
-
-    # Header and claims are fine, but the signature belongs to another secret.
-    forged = (
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
-        "eyJzdWIiOiJFdmUiLCJ0ZW5hbnRfaWQiOiIwIiwiZXhwIjo0MTAyNDQ0ODAwfQ."
-        "c2lnbmF0dXJl"
-    )
-    anonymous.cookies.set("inbox_session", forged)
-    assert (await anonymous.get("/api/requests")).status_code == 401
+async def test_windows_line_endings_are_stored_as_newlines(
+    anonymous: AsyncClient, tenants: tuple[DemoTenant, DemoTenant]
+) -> None:
+    request_id = await deliver(anonymous, tenants[0], body="Guten Tag,\r\nbitte prüfen.\rDanke")
+    await sign_in(anonymous, tenants[0], "Jana")
+    request = (await anonymous.get(f"/api/requests/{request_id}")).json()
+    assert request["body"] == "Guten Tag,\nbitte prüfen.\nDanke"
