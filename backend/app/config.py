@@ -19,3 +19,7 @@ class Settings(BaseSettings):
         default_factory=lambda: SecretStr(secrets.token_urlsafe(32)), min_length=32
     )
     secure_cookies: bool = True
+
+    llm_api_key: SecretStr | None = None
+    llm_model: str = "claude-opus-5-6"
+    llm_timeout_seconds: float = Field(default=30, gt=0)
