@@ -59,7 +59,8 @@ To work on the interface, keep `docker compose up` running and start `npm run de
 ## Deliberate limits
 
 - Sign-in is a demo: one shared access code per tenant and a name the reviewer types in. Real use
-  needs user accounts or an identity provider, and rate limits in front of the API.
+  needs user accounts or an identity provider, and rate limits in front of the API. Signing out only
+  clears the cookie, so a copied one stays valid for up to eight hours.
 - Suggestions run in the API process after the webhook has answered. If the process stops in
   between, the request stays open without a draft, and a person fills it in. There is no queue.
 - The language model is only tested against a stub. With a key, the name, subject and text of every
@@ -70,6 +71,7 @@ To work on the interface, keep `docker compose up` running and start `npm run de
 - Lists show the newest 200 requests, without paging or search.
 - If an approval fails after you have opened the next request, no message appears there. The request
   stays in the list of open ones.
+- Nothing is ever deleted. Real use needs a retention period for names, addresses and inquiries.
 - Approving sends nothing. The Word file is where this app ends.
 
 Built with Claude Code. The commits were put in order before publishing, so that each pull request
