@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import { type RequestDetail, setStatus } from "./api";
-import { CheckIcon } from "./icons";
+import { type RequestDetail, documentUrl, setStatus } from "./api";
+import { CheckIcon, DocumentIcon } from "./icons";
 import { CATEGORY_LABELS, TEAM_LABELS, describeError, formatDate } from "./labels";
 import { useShowChanged } from "./queries";
 import type { Fields } from "./ReviewForm";
@@ -53,7 +53,12 @@ export function Decision({ request, unsaved, onDiscard }: Props) {
           {decided && formatDate(decided.created_at)}
         </span>
       </p>
-      {!isApproved && (
+      {isApproved ? (
+        <a className="button bg-forest text-paper" href={documentUrl(request.id)} download>
+          <DocumentIcon />
+          Word-Datei laden
+        </a>
+      ) : (
         <button
           type="button"
           className="button border border-forest text-forest"
