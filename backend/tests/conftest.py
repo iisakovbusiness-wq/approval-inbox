@@ -58,7 +58,7 @@ def alembic_config() -> Iterator[Config]:
 
 @pytest.fixture
 async def admin(alembic_config: Config) -> AsyncIterator[asyncpg.Connection]:
-    """A superuser, who is never subject to row-level security. For setup and counter-checks."""
+    """A superuser, who is never subject to row-level security. For setup and negative controls."""
     connection = await asyncpg.connect(f"{ADMIN_URL}/inbox_test")
     yield connection
     await connection.close()
