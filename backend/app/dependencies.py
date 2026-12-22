@@ -11,6 +11,7 @@ from app.config import Settings
 from app.db import Database
 from app.models import Tenant
 from app.security import Reviewer, hash_key, read_session_token
+from app.suggestions import SuggestionService
 
 SESSION_COOKIE = "inbox_session"
 
@@ -25,8 +26,14 @@ def _database(request: Request) -> Database:
     return database
 
 
+def _suggestions(request: Request) -> SuggestionService:
+    suggestions: SuggestionService = request.app.state.suggestions
+    return suggestions
+
+
 SettingsDep = Annotated[Settings, Depends(_settings)]
 DatabaseDep = Annotated[Database, Depends(_database)]
+SuggestionsDep = Annotated[SuggestionService, Depends(_suggestions)]
 
 
 async def _reviewer(

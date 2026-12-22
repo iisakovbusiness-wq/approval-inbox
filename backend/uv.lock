@@ -59,6 +59,7 @@ dependencies = [
     { name = "alembic" },
     { name = "asyncpg" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "pydantic", extra = ["email"] },
     { name = "pydantic-settings" },
     { name = "pyjwt" },
@@ -68,7 +69,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "httpx" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
@@ -80,6 +80,7 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.20,<2" },
     { name = "asyncpg", specifier = ">=0.32,<0.33" },
     { name = "fastapi", specifier = ">=0.168,<0.169" },
+    { name = "httpx", specifier = ">=0.29,<0.30" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.14,<3" },
     { name = "pydantic-settings", specifier = ">=2.16,<3" },
     { name = "pyjwt", specifier = ">=2.15,<3" },
@@ -89,7 +90,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "httpx", specifier = ">=0.29,<0.30" },
     { name = "mypy", specifier = ">=2.5,<3" },
     { name = "pytest", specifier = ">=9.2,<10" },
     { name = "pytest-asyncio", specifier = ">=1.5,<2" },
