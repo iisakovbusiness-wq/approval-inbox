@@ -34,18 +34,36 @@ export const EMIL: RequestDetail = {
   reply: "Wir prüfen die Rechnung.",
 };
 
+const BIKE_SHOP = "Fahrradhaus Beispiel";
+const BOOK_SHOP = "Buchhandlung Muster";
+const TENANTS: Partial<Record<string, string>> = { demo: BIKE_SHOP, "buch-demo": BOOK_SHOP };
+
+export const JANA: Session = { name: "Jana Beispiel", tenant_name: BIKE_SHOP };
+export const TOM: Session = { name: "Tom Muster", tenant_name: BOOK_SHOP };
+
+/** The only request of the second tenant. */
+const IDA: RequestDetail = {
+  ...CLARA,
+  id: "ida",
+  subject: "Bildband beschädigt",
+  sender_name: "Ida Probe",
+  reply: "Wir tauschen den Bildband um.",
+};
+
 interface Call {
   method: string;
   path: string;
   body: unknown;
 }
 
-/** An in-memory stand-in for the API behind fetch, with the same version check. */
+/** An in-memory stand-in for the API behind fetch: two tenants, and the same version check. */
 export class FakeApi {
   readonly calls: Call[] = [];
+  /** The requests of the first tenant. */
   readonly requests: Map<string, RequestDetail>;
-  session: Session | null = { name: "Jana Beispiel", tenant_name: "Fahrradhaus Beispiel" };
+  session: Session | null = JANA;
   isDown = false;
+  private readonly held = new Map<string, Promise<void>>();
 
   constructor(...requests: RequestDetail[]) {
     this.requests = new Map(requests.map((request) => [request.id, request]));
@@ -58,34 +76,53 @@ export class FakeApi {
     if (request) this.requests.set(id, { ...request, reply, version: request.version + 1 });
   }
 
-  private fetch(url: string, init: RequestInit): Promise<Response> {
-    if (this.isDown) return Promise.reject(new TypeError("Failed to fetch"));
+  /** The next answer for this path is worked out at once, but only arrives after `release()`. */
+  hold(path: string): () => void {
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    this.held.set(path, released);
+    return release;
+  }
+
+  private async fetch(url: string, init: RequestInit): Promise<Response> {
+    if (this.isDown) throw new TypeError("Failed to fetch");
     const path = url.replace("/api", "");
     const body: unknown = typeof init.body === "string" ? JSON.parse(init.body) : null;
     const method = init.method ?? "GET";
     if (method !== "GET") this.calls.push({ method, path, body });
     const [status, answer] = this.answer(method, path, body);
-    return Promise.resolve(Response.json(answer, { status }));
+    const released = this.held.get(path);
+    this.held.delete(path);
+    await released;
+    return Response.json(answer, { status });
   }
 
   private answer(method: string, path: string, body: unknown): [number, unknown] {
     if (path === "/session") {
       if (method === "POST") {
-        if ((body as { access_code: string }).access_code !== "demo") {
-          return [401, { detail: "unknown_access_code" }];
-        }
-        this.session = { name: "Jana Beispiel", tenant_name: "Fahrradhaus Beispiel" };
+        const { name, access_code } = body as { name: string; access_code: string };
+        const tenant = TENANTS[access_code];
+        if (!tenant) return [401, { detail: "unknown_access_code" }];
+        this.session = { name, tenant_name: tenant };
+      }
+      if (method === "DELETE") {
+        this.session = null;
+        return [200, null];
       }
       return this.session ? [200, this.session] : [401, { detail: "not_signed_in" }];
     }
     if (!this.session) return [401, { detail: "not_signed_in" }];
+    const requests =
+      this.session.tenant_name === BIKE_SHOP ? this.requests : new Map([[IDA.id, IDA]]);
     if (path.startsWith("/requests?status=")) {
       const status = path.split("=")[1];
-      return [200, [...this.requests.values()].filter((request) => request.status === status)];
+      return [200, [...requests.values()].filter((request) => request.status === status)];
     }
 
     const [, , id = "", action] = path.split("/");
-    const request = this.requests.get(id);
+    const request = requests.get(id);
     if (!request) return [404, { detail: "request_not_found" }];
     if (!action) return [200, request];
 
