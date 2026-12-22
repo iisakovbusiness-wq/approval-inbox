@@ -50,4 +50,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         details = [{key: e[key] for key in ("type", "loc", "msg")} for e in error.errors()]
         return JSONResponse({"detail": details}, status.HTTP_422_UNPROCESSABLE_CONTENT)
 
+    @app.exception_handler(inbox.Conflict)
+    async def conflict(_: Request, error: inbox.Conflict) -> JSONResponse:
+        return JSONResponse({"detail": str(error)}, status.HTTP_409_CONFLICT)
+
     return app

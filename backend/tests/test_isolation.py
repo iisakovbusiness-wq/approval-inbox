@@ -148,4 +148,13 @@ async def test_the_api_does_not_even_admit_that_foreign_requests_exist(
 
     listed = (await anonymous.get("/api/requests")).json()
     assert [request["id"] for request in listed] == [own]
-    assert (await anonymous.get(f"/api/requests/{foreign}")).status_code == 404
+
+    draft = {"category": "other", "team": "office", "reply": "x"}
+    answers = [
+        await anonymous.get(f"/api/requests/{foreign}"),
+        await anonymous.put(f"/api/requests/{foreign}/draft", json={"version": 2, "draft": draft}),
+        await anonymous.post(
+            f"/api/requests/{foreign}/status", json={"version": 2, "status": "approved"}
+        ),
+    ]
+    assert [answer.status_code for answer in answers] == [404, 404, 404]

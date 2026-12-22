@@ -18,9 +18,19 @@ from app.suggestions import Suggestion
 
 LIST_LIMIT = 200
 
+TRANSITIONS: dict[tuple[Status, Status], Action] = {
+    (Status.OPEN, Status.APPROVED): Action.APPROVED,
+    (Status.OPEN, Status.REJECTED): Action.REJECTED,
+    (Status.REJECTED, Status.OPEN): Action.REOPENED,
+}
+
 
 class RequestNotFound(Exception):
     pass
+
+
+class Conflict(Exception):
+    """The request is not in the state the caller assumed."""
 
 
 async def receive(session: AsyncSession, payload: RequestIn) -> tuple[UUID, bool]:
@@ -63,10 +73,46 @@ async def add_suggestion(session: AsyncSession, request_id: UUID, suggestion: Su
     _record(session, request_id, Action.SUGGESTED, "Vorschlagsdienst", details)
 
 
-async def _lock(session: AsyncSession, request_id: UUID) -> Request:
+async def save_draft(
+    session: AsyncSession, request_id: UUID, version: int, draft: Draft, actor: str
+) -> None:
+    request = await _lock(session, request_id, version)
+    if request.status is not Status.OPEN:
+        raise Conflict("not_open")
+    changes = {
+        field: {"from": getattr(request, field), "to": value}
+        for field, value in draft.model_dump().items()
+        if getattr(request, field) != value
+    }
+    if changes:
+        _apply(request, draft)
+        _record(session, request_id, Action.EDITED, actor, changes)
+
+
+async def change_status(
+    session: AsyncSession, request_id: UUID, version: int, target: Status, actor: str
+) -> None:
+    request = await _lock(session, request_id, version)
+    action = TRANSITIONS.get((request.status, target))
+    if action is None:
+        raise Conflict("transition_not_allowed")
+    if target is Status.APPROVED and None in (request.category, request.team, request.reply):
+        raise Conflict("draft_incomplete")
+    request.status = target
+    request.version += 1
+    _record(session, request_id, action, actor)
+
+
+async def _lock(session: AsyncSession, request_id: UUID, version: int | None = None) -> Request:
+    """Lock the row before looking at it, so that two decisions cannot both see an open request.
+
+    The version makes sure that a reviewer decides about the text they have seen.
+    """
     request = await session.get(Request, request_id, with_for_update=True)
     if request is None:
         raise RequestNotFound
+    if version is not None and request.version != version:
+        raise Conflict("version_outdated")
     return request
 
 
