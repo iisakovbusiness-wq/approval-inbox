@@ -23,3 +23,19 @@ export function TrayIcon() {
     </Icon>
   );
 }
+
+export function CheckIcon() {
+  return (
+    <Icon>
+      <path d="m3 11 5 5 9-12" />
+    </Icon>
+  );
+}
+
+export function BackIcon() {
+  return (
+    <Icon>
+      <path d="M12 4 6 10l6 6" />
+    </Icon>
+  );
+}
