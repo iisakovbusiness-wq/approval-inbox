@@ -32,10 +32,13 @@ export const requestQuery = (id: string) =>
   });
 
 /** Shows a changed request at once and refreshes the lists it may have moved between. */
-export function useShowChanged(): (request: RequestDetail) => void {
+export function useShowChanged(): (request: RequestDetail) => Promise<void> {
   const queryClient = useQueryClient();
-  return (request) => {
-    queryClient.setQueryData(requestQuery(request.id).queryKey, request);
+  return async (request) => {
+    const { queryKey } = requestQuery(request.id);
+    // An answer that is still on its way is older and must not replace this one.
+    await queryClient.cancelQueries({ queryKey });
+    queryClient.setQueryData(queryKey, request);
     void queryClient.invalidateQueries({ queryKey: ["requests"] });
   };
 }

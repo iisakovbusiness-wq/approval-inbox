@@ -90,3 +90,68 @@ test("lets the reviewer keep their own text after a conflict", async () => {
     expect(api.requests.get("clara")?.reply).toBe("Wir sehen uns das an. Bis morgen.");
   });
 });
+
+test("shows the first suggestion as soon as it is there", async () => {
+  const api = new FakeApi({ ...CLARA, category: null, team: null, reply: null, version: 1 });
+  const { poll } = open("#/open/clara");
+  expect(await screen.findByLabelText("Text")).toHaveValue("");
+
+  api.requests.set("clara", CLARA);
+  await poll();
+  await waitFor(() => {
+    expect(screen.getByLabelText("Text")).toHaveValue("Wir sehen uns das an.");
+  });
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("announces a newer version instead of swapping the text under the reader", async () => {
+  const api = new FakeApi(CLARA);
+  const { poll, user } = open("#/open/clara");
+  const text = await screen.findByLabelText("Text");
+  api.editElsewhere("clara", "Text aus einem anderen Fenster");
+  await poll();
+
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(
+    /^Der Vorgang wurde inzwischen geändert\.Neuen Stand übernehmen$/,
+  );
+  expect(text).toHaveValue("Wir sehen uns das an.");
+  expect(screen.getByRole("button", { name: "Freigeben" })).toBeDisabled();
+
+  await user.click(within(alert).getByRole("button", { name: "Neuen Stand übernehmen" }));
+  expect(text).toHaveValue("Text aus einem anderen Fenster");
+  expect(screen.getByRole("button", { name: "Freigeben" })).toBeEnabled();
+});
+
+test("takes no input while it saves", async () => {
+  const api = new FakeApi(CLARA);
+  const { user } = open("#/open/clara");
+  const text = await screen.findByLabelText("Text");
+  await user.type(text, " Bis morgen.");
+
+  const releaseAnswer = api.hold("/requests/clara/draft");
+  await user.click(screen.getByRole("button", { name: "Änderungen speichern" }));
+  expect(text).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Freigeben" })).toBeDisabled();
+  releaseAnswer();
+  await waitFor(() => {
+    expect(text).toBeEnabled();
+  });
+  expect(text).toHaveValue("Wir sehen uns das an. Bis morgen.");
+});
+
+test("ignores an older answer that arrives after the approval", async () => {
+  const api = new FakeApi(CLARA);
+  const { poll, user } = open("#/open/clara");
+  const approve = await screen.findByRole("button", { name: "Freigeben" });
+  const releaseAnswer = api.hold("/requests/clara");
+  const olderAnswer = poll();
+
+  await user.click(approve);
+  expect(await screen.findByText("Freigegeben von Jana Beispiel")).toBeVisible();
+  releaseAnswer();
+  await olderAnswer;
+  await expect(
+    screen.findByRole("button", { name: "Freigeben" }, { timeout: 300 }),
+  ).rejects.toThrow();
+});
