@@ -156,5 +156,6 @@ async def test_the_api_does_not_even_admit_that_foreign_requests_exist(
         await anonymous.post(
             f"/api/requests/{foreign}/status", json={"version": 2, "status": "approved"}
         ),
+        await anonymous.get(f"/api/requests/{foreign}/document"),
     ]
-    assert [answer.status_code for answer in answers] == [404, 404, 404]
+    assert [answer.status_code for answer in answers] == [404, 404, 404, 404]
