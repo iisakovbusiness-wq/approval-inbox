@@ -64,7 +64,7 @@ export function ReviewForm({ request, edit, onEdit }: Props) {
 
   return (
     <form onSubmit={submit}>
-      <fieldset className="grid gap-4" disabled={review.isPending}>
+      <fieldset className="grid min-w-0 grid-cols-1 gap-4" disabled={review.isPending}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Choice
             label="Kategorie"

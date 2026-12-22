@@ -53,7 +53,7 @@ function Links({ requests, status, selectedId }: Props & { requests: RequestSumm
           <a
             href={routeTo(status, request.id)}
             aria-current={request.id === selectedId ? "true" : undefined}
-            className="group grid gap-1 px-5 py-4 -outline-offset-2 hover:bg-line/40 aria-[current]:bg-forest aria-[current]:text-paper"
+            className="group grid grid-cols-1 gap-1 px-5 py-4 -outline-offset-2 hover:bg-line/40 aria-[current]:bg-forest aria-[current]:text-paper aria-[current]:outline-gold"
           >
             <span className="flex items-baseline justify-between gap-3">
               <span className="truncate font-semibold">{request.sender_name}</span>

@@ -54,7 +54,7 @@ function Content({
   }, []);
 
   return (
-    <article className="grid max-w-6xl gap-x-12 gap-y-8 p-4 lg:p-8 xl:grid-cols-2">
+    <article className="grid max-w-6xl grid-cols-1 gap-x-12 gap-y-8 p-4 lg:p-8 xl:grid-cols-2">
       <header className="xl:col-span-2">
         <h2
           ref={heading}

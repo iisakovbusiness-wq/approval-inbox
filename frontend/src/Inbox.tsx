@@ -75,7 +75,7 @@ function Header({ session, onSignedOut }: { session: Session; onSignedOut: () =>
       <p className="ml-auto max-lg:hidden">{session.name}</p>
       <button
         type="button"
-        className="button max-lg:ml-auto"
+        className="button outline-gold max-lg:ml-auto"
         onClick={() => {
           leave.mutate();
         }}
