@@ -1,7 +1,8 @@
 # Approval inbox
 
-An inbox for requests in which a machine prepares the reply and a person decides. The interface is
-German, the code is English.
+Requests arrive through a webhook. A suggestion service prepares the category, the responsible team
+and a draft reply. A person edits the draft and approves or rejects it. Every step is recorded. The
+interface is German, the code is English.
 
 ## Run it
 
@@ -9,7 +10,15 @@ German, the code is English.
 docker compose up --build
 ```
 
-Open http://localhost:8080.
+The database starts with two invented tenants and a few requests. The access codes for
+`POST /api/session` are `fahrrad-demo` and `buch-demo`. To send a request of your own:
+
+```sh
+curl http://localhost:8080/api/webhook/requests \
+  -H "Authorization: Bearer fahrrad-webhook-demo" -H "Content-Type: application/json" \
+  -d '{"external_id": "1", "sender_name": "Max Muster", "sender_email": "max@example.com",
+       "subject": "Frage zur Rechnung", "body": "Bitte prüfen Sie die Rechnung."}'
+```
 
 ## How it is built
 
@@ -21,6 +30,9 @@ FastAPI, SQLAlchemy 2 (async), Alembic and PostgreSQL 18; React 19, TypeScript a
   `backend/tests/test_isolation.py` checks this in the database and through the API, including the
   negative control: with row-level security switched off, the same query returns the rows of both
   tenants.
+- **A decision is a guarded state change** (`backend/app/inbox.py`). It locks the row, checks the
+  allowed step and the version the reviewer has seen, and writes the audit event in the same
+  transaction. A test holds the row until two approvals wait for it: one goes through, one gets 409.
 - **Suggestions come from one interface with two implementations** (`backend/app/suggestions.py`):
   fixed rules by default, and a language model over HTTP (Anthropic Messages API) if
   `INBOX_LLM_API_KEY` is set. The model has a deadline, and its answer is validated. If it fails,
