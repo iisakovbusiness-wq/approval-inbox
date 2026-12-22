@@ -101,3 +101,7 @@ export async function setStatus(
 ): Promise<RequestDetail> {
   return (await call("POST", `/requests/${id}/status`, { version, status })) as RequestDetail;
 }
+
+export function documentUrl(id: string): string {
+  return `/api/requests/${id}/document`;
+}

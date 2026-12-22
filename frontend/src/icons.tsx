@@ -39,3 +39,11 @@ export function BackIcon() {
     </Icon>
   );
 }
+
+export function DocumentIcon() {
+  return (
+    <Icon>
+      <path d="M4 2h8l4 4v12H4zM12 2v4h4M7 10h6M7 14h6" />
+    </Icon>
+  );
+}

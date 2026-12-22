@@ -30,6 +30,10 @@ test("approves exactly the text on the screen", async () => {
     { method: "PUT", path: "/requests/clara/draft", body: { version: 2, draft } },
     { method: "POST", path: "/requests/clara/status", body: { version: 3, status: "approved" } },
   ]);
+  expect(screen.getByRole("link", { name: "Word-Datei laden" })).toHaveAttribute(
+    "href",
+    "/api/requests/clara/document",
+  );
   await waitFor(() => {
     expect(screen.queryByRole("link", { name: /Clara Muster/ })).toBeNull();
   });
