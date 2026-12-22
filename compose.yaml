@@ -1,0 +1,58 @@
+name: approval-inbox
+
+# The passwords are for local use: the database publishes no port.
+x-passwords: &passwords
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-superuser}
+  INBOX_OWNER_PASSWORD: ${INBOX_OWNER_PASSWORD:-local-owner}
+  INBOX_APP_PASSWORD: ${INBOX_APP_PASSWORD:-local-app}
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment: *passwords
+    volumes:
+      - ./backend/db/roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP, because the temporary server of the init phase only listens on a socket.
+      test: pg_isready --host=127.0.0.1 --username=postgres
+      interval: 2s
+      retries: 30
+
+  migrate:
+    build: { context: ./backend, target: app }
+    command: alembic upgrade head
+    environment:
+      INBOX_DATABASE_URL: postgresql+asyncpg://inbox_owner:${INBOX_OWNER_PASSWORD:-local-owner}@db/inbox
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: { context: ./backend, target: app }
+    environment:
+      INBOX_DATABASE_URL: postgresql+asyncpg://inbox_app:${INBOX_APP_PASSWORD:-local-app}@db/inbox
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: python -c "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/api/health')"
+      interval: 3s
+      retries: 20
+
+  web:
+    build: ./frontend
+    ports:
+      - 127.0.0.1:${PORT:-8080}:80
+    depends_on:
+      api: { condition: service_healthy }
+
+  backend-tests:
+    profiles: [test]
+    build: { context: ./backend, target: test }
+    environment:
+      <<: *passwords
+      DATABASE_HOST: db
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  db-data:
