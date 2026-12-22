@@ -19,10 +19,13 @@ FastAPI, SQLAlchemy 2 (async), Alembic and PostgreSQL 18; React 19, TypeScript a
 
 ```sh
 docker compose run --build --rm backend-tests   # pytest against a real PostgreSQL
-cd frontend && npm ci && npm test               # Vitest with Testing Library
+cd frontend && npm ci && npm test               # Vitest with Testing Library, needs Node 24
 ```
 
 `ruff check .` and `mypy .` (strict) run in `backend`, `npm run lint` and `npm run build` in
 `frontend`.
 
-Built with Claude Code. [MIT license](LICENSE).
+To work on the interface, keep `docker compose up` running and start `npm run dev` in `frontend`.
+
+Built with Claude Code. The commits were put in order before publishing, so that each pull request
+can be read on its own. [MIT license](LICENSE).
