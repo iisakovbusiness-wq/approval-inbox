@@ -1,4 +1,4 @@
-"""Tables as the ORM sees them. Check constraints live in the migrations."""
+"""Tables as the ORM sees them. Check constraints, policies and grants live in the migrations."""
 
 from datetime import datetime
 from enum import StrEnum
@@ -71,7 +71,9 @@ class Request(Base):
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
-    tenant_id: Mapped[UUID] = mapped_column(ForeignKey("tenants.id"))
+    tenant_id: Mapped[UUID] = mapped_column(
+        ForeignKey("tenants.id"), server_default=text("current_tenant_id()")
+    )
     external_id: Mapped[str]
     sender_name: Mapped[str]
     sender_email: Mapped[str]
@@ -93,7 +95,7 @@ class AuditEvent(Base):
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
-    tenant_id: Mapped[UUID]
+    tenant_id: Mapped[UUID] = mapped_column(server_default=text("current_tenant_id()"))
     request_id: Mapped[UUID]
     action: Mapped[Action]
     actor: Mapped[str]
