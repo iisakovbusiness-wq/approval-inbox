@@ -4,6 +4,8 @@ Requests arrive through a webhook. A suggestion service prepares the category, t
 and a draft reply. A person edits the draft and approves or rejects it. Every step is recorded. The
 interface is German, the code is English.
 
+![An open request: the inquiry on the left, the draft reply on the right](docs/screenshot.png)
+
 ## Run it
 
 ```sh
@@ -37,6 +39,8 @@ FastAPI, SQLAlchemy 2 (async), Alembic and PostgreSQL 18; React 19, TypeScript a
   fixed rules by default, and a language model over HTTP (Anthropic Messages API) if
   `INBOX_LLM_API_KEY` is set. The model has a deadline, and its answer is validated. If it fails,
   the rules step in, and the audit trail says why. It never decides anything.
+- **The interface** (`frontend/src`) works with the keyboard and on a phone. It keeps unsaved text
+  and warns when somebody else has changed the request in the meantime.
 
 ## Tests
 
