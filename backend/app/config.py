@@ -7,7 +7,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="INBOX_", env_ignore_empty=True)
+    # If one setting is missing, the error must not print the others: they may be secrets.
+    model_config = SettingsConfigDict(
+        env_prefix="INBOX_", env_ignore_empty=True, hide_input_in_errors=True
+    )
 
     database_url: str
 
