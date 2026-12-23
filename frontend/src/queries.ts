@@ -8,7 +8,7 @@ import {
   listRequests,
 } from "./api";
 
-/** New requests, late suggestions and the work of colleagues show up without a reload. */
+/** New requests, late suggestions and the work of other reviewers show up without a reload. */
 const POLL_INTERVAL = 5_000;
 
 export const sessionQuery = queryOptions({
